@@ -1,5 +1,10 @@
 # sol-dec21-b30 — Donchian breakout + RSI exhaustion exit
 
+[![make.fun · u-bryanphan-solana-1h-bar-paper-1071b92d](https://make.fun/badge/u-bryanphan-solana-1h-bar-paper-1071b92d.svg)](https://make.fun/bounty/u-bryanphan-solana-1h-bar-paper-1071b92d?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-solana-1h-bar-paper-1071b92d)
+[![rank](https://make.fun/badge/u-bryanphan-solana-1h-bar-paper-1071b92d/kampungamanah/sol-dec21-b30/rank.svg)](https://make.fun/bounty/u-bryanphan-solana-1h-bar-paper-1071b92d/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-solana-1h-bar-paper-1071b92d)
+[![reward](https://make.fun/badge/u-bryanphan-solana-1h-bar-paper-1071b92d/kampungamanah/sol-dec21-b30/reward.svg)](https://make.fun/bounty/u-bryanphan-solana-1h-bar-paper-1071b92d?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-solana-1h-bar-paper-1071b92d)
+
+
 Entry for the make.fun bounty **Solana 1H Bar Paper Sprint (Dec 21)**:
 https://make.fun/bounty/u-bryanphan-solana-1h-bar-paper-1071b92d
 
