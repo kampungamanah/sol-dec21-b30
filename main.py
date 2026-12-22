@@ -4,8 +4,10 @@
 Idea in one breath: only own a coin while it is making fresh 10-hour highs
 above its 24-hour mean with positive 6-hour momentum; leave when momentum
 looks exhausted (RSI at 80), when price slips under the last 4 hours' lows,
-or when a 4% stop / 4% trailing give-back trips. At most three names at
-once, each sized at a fixed 24% of equity, so no single coin can sink the
+or when a 3.5% stop / 3% trailing give-back trips. Entries are skipped in
+disorderly tape (hourly realised vol above 3.5%). At most three names at
+once, each sized at up to 22% of equity and scaled down as volatility
+rises, so no single coin can sink the
 book and drawdown stays shallow. Everything is a pure function of the bars
 seen so far: no clock, no randomness, no network.
 """
@@ -22,10 +24,15 @@ MOMENTUM_SPAN = 6     # hours of momentum required at entry
 RSI_SPAN = 14
 RSI_CEILING_ENTRY = 78.0
 RSI_CEILING_EXIT = 80.0
-SLICE = 0.24          # fixed fraction of equity per position
+SLICE = 0.22          # base fraction of equity per position (vol-scaled down)
 MAX_NAMES = 3
-HARD_STOP = 0.96      # exit at 4% below entry
-TRAIL_STOP = 0.96     # exit 4% below the best close since entry (if in profit)
+HARD_STOP = 0.965     # exit at 3.5% below entry: cut losers a touch sooner
+TRAIL_STOP = 0.97     # exit 3% below the best close since entry (if in profit),
+                      # locking in gains before a full 4% give-back
+VOL_CEILING = 0.035   # skip entries when hourly realised vol exceeds 3.5%:
+                      # breakouts in that tape are mostly noise/whipsaw
+VOL_TARGET = 0.012    # size at full SLICE at/below 1.2% hourly vol, scale
+                      # down proportionally above it (risk parity-ish)
 REST_BARS = 3         # cooldown after an exit before re-entry
 SLIPPAGE_CAP = 300    # bps; fills are modelled far inside this
 FORCE_AFTER = 55      # bar index after which a quiet book tops up trades
@@ -156,16 +163,23 @@ class Book:
             mean = sum(closes[-MEAN_WINDOW:]) / len(closes[-MEAN_WINDOW:])
             momentum = last / closes[-min(MOMENTUM_SPAN + 1, len(closes))] - 1.0
             breakout = last / ceiling - 1.0
+            vol = realised_vol(closes)
+            # Volatility guardrail: no fresh entries in a disorderly tape,
+            # however pretty the breakout looks.
             if breakout > 0 and last > mean and momentum > 0 \
+                    and vol <= VOL_CEILING \
                     and strength_index(closes) < RSI_CEILING_ENTRY:
-                score = breakout / max(realised_vol(closes), 0.002) + 2.0 * momentum
-                ranked.append((-score, sym))
+                score = breakout / max(vol, 0.002) + 2.0 * momentum
+                ranked.append((-score, sym, vol))
         ranked.sort()
 
         slots = MAX_NAMES - (len(held) - len(leaving))
         committed = 0
-        for _neg_score, sym in ranked[:max(0, slots)]:
-            stake = int(min(equity * SLICE, cash - committed))
+        for _neg_score, sym, vol in ranked[:max(0, slots)]:
+            # Volatility-scaled sizing: full slice in calm tape, shrinking
+            # as vol rises above target so each name risks a similar amount.
+            scale = min(1.0, VOL_TARGET / max(vol, VOL_TARGET))
+            stake = int(min(equity * SLICE * scale, cash - committed))
             if stake >= max(self.min_notional, MIN_TRADE_FLOOR):
                 orders.append(self._order("buy", sym, "notional_quote_units", stake))
                 committed += stake
